@@ -6,12 +6,20 @@ const version = release.version
 const siteUrl = 'https://mponzo.github.io/MacCleaner'
 const dmgUrl = release.dmg_url
 const zipUrl = release.zip_url
+const zipSha256 = release.zip_sha256 as string | undefined
+const releaseNotes = release.notes as string | undefined
 const repoUrl = 'https://github.com/mponzo/MacCleaner'
 const appBaseURL = useRuntimeConfig().app.baseURL || '/'
+const homeHref = appBaseURL
 const iconSrc = withBase('/icon.png', appBaseURL)
 const bannerSrc = withBase('/banner.svg', appBaseURL)
 const cliDemoSrc = withBase('/cli-demo.jpg', appBaseURL)
+const cliDemoAvifSrc = withBase('/cli-demo.avif', appBaseURL)
+const cliDemoWebpSrc = withBase('/cli-demo.webp', appBaseURL)
 const navOpen = ref(false)
+const activeFeatureId = ref('')
+const copyStatus = ref('')
+let copyStatusTimer: ReturnType<typeof setTimeout> | undefined
 
 function closeNav() {
   navOpen.value = false
@@ -19,6 +27,17 @@ function closeNav() {
 
 function toggleNav() {
   navOpen.value = !navOpen.value
+}
+
+function announceCopied(label = 'Copied') {
+  copyStatus.value = ''
+  requestAnimationFrame(() => {
+    copyStatus.value = label
+  })
+  clearTimeout(copyStatusTimer)
+  copyStatusTimer = setTimeout(() => {
+    copyStatus.value = ''
+  }, 1800)
 }
 const brewCommands = `brew tap mponzo/maccleaner https://github.com/mponzo/MacCleaner
 brew trust mponzo/maccleaner
@@ -62,6 +81,7 @@ async function copyBrewCommands(target: 'hero' | 'install' = 'hero') {
   } else {
     brewCopied.value = true
   }
+  announceCopied('Copied Homebrew install commands')
   clearTimeout(brewCopiedTimer)
   brewCopiedTimer = setTimeout(() => {
     brewCopied.value = false
@@ -69,8 +89,9 @@ async function copyBrewCommands(target: 'hero' | 'install' = 'hero') {
   }, 1800)
 }
 
-function flashCopied(flag: { value: boolean }) {
+function flashCopied(flag: { value: boolean }, label = 'Copied') {
   flag.value = true
+  announceCopied(label)
   setTimeout(() => {
     flag.value = false
   }, 1800)
@@ -78,17 +99,17 @@ function flashCopied(flag: { value: boolean }) {
 
 async function copyCliInstall() {
   await copyText(cliInstallCommands)
-  flashCopied(cliInstallCopied)
+  flashCopied(cliInstallCopied, 'Copied CLI install commands')
 }
 
 async function copyCliUsage() {
   await copyText(cliUsageCommands)
-  flashCopied(cliUsageCopied)
+  flashCopied(cliUsageCopied, 'Copied CLI usage commands')
 }
 
 async function copyCliHero() {
   await copyText(cliInstallCommands)
-  flashCopied(cliHeroCopied)
+  flashCopied(cliHeroCopied, 'Copied CLI install commands')
 }
 
 const pageTitle = 'MacCleaner — open-source Mac cleaner, zero telemetry'
@@ -96,6 +117,7 @@ const pageDescription =
   'Free open-source Mac cleaner for macOS 14+. Smart Care, interactive maccleaner CLI/TUI, Cleanup History, App Updates, Space Explorer, System Monitor, Developer Cleanup. Fully local, zero telemetry, MIT.'
 
 const recentlyShipped = [
+  ...(releaseNotes ? [`v${version} — ${releaseNotes}`] : []),
   'CLI — brew install maccleaner-cli (stable prebuilt + green progress TUI)',
   'App Updates — dedicated Homebrew cask upgrades + App Store shortcut',
   'Progress bars with Stop on scans and cleans (where safe)',
@@ -107,6 +129,34 @@ const recentlyShipped = [
   '10 languages including Greek and Russian',
 ]
 
+const faqItems = [
+  {
+    question: 'Does MacCleaner send telemetry or analytics?',
+    answer:
+      'No. The app has zero telemetry, no crash reporters, and no accounts. Scans and cleanups stay on your Mac. This landing page also loads no third-party analytics or font CDNs.',
+  },
+  {
+    question: 'Is MacCleaner notarized for macOS?',
+    answer:
+      'Yes. Release DMG and zip builds are Developer ID signed and notarized. Gatekeeper accepts them when you open the app from Applications.',
+  },
+  {
+    question: 'What is the difference between the app and the CLI?',
+    answer:
+      'The GUI app (Homebrew cask maccleaner or DMG) includes Smart Care, uninstall, Space Explorer, System Monitor, and more. The CLI (maccleaner-cli) is a separate formula with a TUI over the same local engines.',
+  },
+  {
+    question: 'Which macOS versions are supported?',
+    answer: 'macOS 14 Sonoma and later, on both Apple silicon and Intel (universal build).',
+  },
+  {
+    question: 'How do I verify a download?',
+    answer: zipSha256
+      ? `Compare the SHA-256 of MacCleaner-${version}.zip against ${zipSha256}, published with the release and on this page.`
+      : 'Release assets on GitHub include checksums when published; prefer the notarized DMG from the official releases page.',
+  },
+]
+
 useSeoMeta({
   title: pageTitle,
   description: pageDescription,
@@ -114,67 +164,141 @@ useSeoMeta({
   ogDescription: pageDescription,
   ogType: 'website',
   ogUrl: `${siteUrl}/`,
-  ogImage: `${siteUrl}/og-default.png`,
-  ogImageAlt: 'MacCleaner app icon',
-  ogImageWidth: 512,
-  ogImageHeight: 512,
+  ogImage: `${siteUrl}/og-card.png`,
+  ogImageAlt: 'MacCleaner — open-source Mac cleaner, zero telemetry',
+  ogImageWidth: 1200,
+  ogImageHeight: 630,
   twitterCard: 'summary_large_image',
   twitterTitle: pageTitle,
   twitterDescription: pageDescription,
-  twitterImage: `${siteUrl}/og-default.png`,
+  twitterImage: `${siteUrl}/og-card.png`,
 })
+
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'SoftwareApplication',
+      name: 'MacCleaner',
+      applicationCategory: 'UtilitiesApplication',
+      operatingSystem: 'macOS 14+',
+      softwareVersion: version,
+      license: 'https://opensource.org/licenses/MIT',
+      downloadUrl: dmgUrl,
+      installUrl: dmgUrl,
+      url: `${siteUrl}/`,
+      image: `${siteUrl}/og-card.png`,
+      description: pageDescription,
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'USD',
+      },
+      featureList: [
+        'Smart Care multi-category disk cleanup',
+        'Application uninstaller with leftovers',
+        'Space Explorer',
+        'Scheduled Smart Care',
+        'System Monitor',
+        'Developer Cleanup',
+        'Zero telemetry',
+      ],
+    },
+    {
+      '@type': 'WebSite',
+      name: 'MacCleaner',
+      url: `${siteUrl}/`,
+      description: pageDescription,
+      inLanguage: 'en',
+    },
+    {
+      '@type': 'Organization',
+      name: 'MacCleaner',
+      url: repoUrl,
+    },
+    {
+      '@type': 'HowTo',
+      name: 'Install MacCleaner on macOS',
+      description: 'Install the notarized MacCleaner app from DMG.',
+      totalTime: 'PT5M',
+      supply: [
+        {
+          '@type': 'HowToSupply',
+          name: `MacCleaner ${version} DMG`,
+        },
+      ],
+      step: [
+        {
+          '@type': 'HowToStep',
+          name: 'Download',
+          text: `Download MacCleaner-${version}.dmg from the official GitHub release.`,
+          url: `${siteUrl}/#install`,
+        },
+        {
+          '@type': 'HowToStep',
+          name: 'Drag into Applications',
+          text: 'Open the disk image and drop MacCleaner.app into Applications.',
+        },
+        {
+          '@type': 'HowToStep',
+          name: 'Open',
+          text: 'Launch from Applications — Gatekeeper accepts notarized builds.',
+        },
+      ],
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: faqItems.map((item) => ({
+        '@type': 'Question',
+        name: item.question,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: item.answer,
+        },
+      })),
+    },
+  ],
+}
 
 useHead({
   link: [{ rel: 'canonical', href: `${siteUrl}/` }],
   script: [
     {
+      key: 'maccleaner-structured-data',
       type: 'application/ld+json',
-      children: JSON.stringify({
-        '@context': 'https://schema.org',
-        '@graph': [
-          {
-            '@type': 'SoftwareApplication',
-            name: 'MacCleaner',
-            applicationCategory: 'UtilitiesApplication',
-            operatingSystem: 'macOS 14+',
-            softwareVersion: version,
-            license: 'https://opensource.org/licenses/MIT',
-            downloadUrl: dmgUrl,
-            installUrl: dmgUrl,
-            url: `${siteUrl}/`,
-            image: `${siteUrl}/og-default.png`,
-            description: pageDescription,
-            offers: {
-              '@type': 'Offer',
-              price: '0',
-              priceCurrency: 'USD',
-            },
-            featureList: [
-              'Smart Care multi-category disk cleanup',
-              'Application uninstaller with leftovers',
-              'Space Explorer',
-              'Scheduled Smart Care',
-              'System Monitor',
-              'Developer Cleanup',
-              'Zero telemetry',
-            ],
-          },
-          {
-            '@type': 'WebSite',
-            name: 'MacCleaner',
-            url: `${siteUrl}/`,
-            description: pageDescription,
-            inLanguage: 'en',
-          },
-          {
-            '@type': 'Organization',
-            name: 'MacCleaner',
-            url: repoUrl,
-          },
-        ],
-      }),
+      innerHTML: JSON.stringify(structuredData),
     },
   ],
+})
+
+let featureObserver: IntersectionObserver | undefined
+
+onMounted(() => {
+  const sections = Array.from(document.querySelectorAll('.feature-scene[id]'))
+  if (!sections.length || typeof IntersectionObserver === 'undefined') return
+
+  featureObserver = new IntersectionObserver(
+    (entries) => {
+      const visible = entries
+        .filter((entry) => entry.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)
+      if (visible[0]?.target.id) {
+        activeFeatureId.value = visible[0].target.id
+      }
+    },
+    {
+      rootMargin: '-20% 0px -55% 0px',
+      threshold: [0.15, 0.35, 0.6],
+    },
+  )
+
+  for (const section of sections) {
+    featureObserver.observe(section)
+  }
+})
+
+onBeforeUnmount(() => {
+  featureObserver?.disconnect()
 })
 
 const promises = [
@@ -548,8 +672,10 @@ const vignetteProcesses = [
 
 <template>
   <div class="page">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <p class="visually-hidden" aria-live="polite" aria-atomic="true">{{ copyStatus }}</p>
     <header class="top">
-      <a class="brand" href="#" aria-label="MacCleaner home">
+      <a class="brand" :href="homeHref" aria-label="MacCleaner home">
         <img :src="iconSrc" alt="" width="36" height="36" class="brand-icon" />
         <span>MacCleaner</span>
       </a>
@@ -570,11 +696,12 @@ const vignetteProcesses = [
         <a href="#features" @click="closeNav">Features</a>
         <a href="#install" @click="closeNav">Install</a>
         <a href="#cli" @click="closeNav">CLI</a>
+        <a href="#faq" @click="closeNav">FAQ</a>
         <a class="nav-ghost" :href="repoUrl" target="_blank" rel="noreferrer">GitHub</a>
       </nav>
     </header>
 
-    <main>
+    <main id="main-content">
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
           <p class="eyebrow">Open source · macOS 14+</p>
@@ -637,7 +764,15 @@ const vignetteProcesses = [
         </div>
         <div class="hero-visual" aria-hidden="true">
           <div class="glow" />
-          <img :src="bannerSrc" alt="" class="hero-banner" width="960" height="640" />
+          <img
+            :src="bannerSrc"
+            alt=""
+            class="hero-banner"
+            width="960"
+            height="640"
+            fetchpriority="high"
+            decoding="async"
+          />
         </div>
       </section>
 
@@ -652,6 +787,10 @@ const vignetteProcesses = [
             <p>{{ item.body }}</p>
           </article>
         </div>
+        <p class="site-privacy-note">
+          This site loads only first-party assets (self-hosted fonts, images, and scripts).
+          No Google Fonts, no analytics, no trackers — matching the app’s zero-telemetry stance.
+        </p>
       </section>
 
       <section id="features" class="section features-section" aria-labelledby="features-title">
@@ -676,6 +815,8 @@ const vignetteProcesses = [
             v-for="section in featureSections"
             :key="section.id"
             :href="`#${section.id}`"
+            :class="{ active: activeFeatureId === section.id }"
+            :aria-current="activeFeatureId === section.id ? 'true' : undefined"
           >
             {{ section.title }}
           </a>
@@ -1004,6 +1145,21 @@ const vignetteProcesses = [
           </a>
         </div>
 
+        <div v-if="zipSha256" class="verify-box">
+          <h3>Verify download</h3>
+          <p>
+            SHA-256 for
+            <code>MacCleaner-{{ version }}.zip</code>
+            (same build as the DMG):
+          </p>
+          <pre class="verify-hash"><code>{{ zipSha256 }}</code></pre>
+          <p class="cli-note">
+            Compare with
+            <code>shasum -a 256 MacCleaner-{{ version }}.zip</code>
+            after download.
+          </p>
+        </div>
+
         <div class="brew-box">
           <div class="brew-box-head">
             <h3>Homebrew (app)</h3>
@@ -1078,13 +1234,18 @@ const vignetteProcesses = [
           </div>
 
           <figure class="cli-demo">
-            <img
-              :src="cliDemoSrc"
-              alt="MacCleaner CLI workspace with green scan progress"
-              width="680"
-              height="420"
-              loading="lazy"
-            />
+            <picture>
+              <source :srcset="cliDemoAvifSrc" type="image/avif" />
+              <source :srcset="cliDemoWebpSrc" type="image/webp" />
+              <img
+                :src="cliDemoSrc"
+                alt="MacCleaner CLI workspace with green scan progress"
+                width="680"
+                height="420"
+                loading="lazy"
+                decoding="async"
+              />
+            </picture>
           </figure>
         </div>
 
@@ -1098,14 +1259,31 @@ const vignetteProcesses = [
           Type <strong>yes</strong> before Trash. Scans show a live green progress bar.
         </p>
       </section>
+
+      <section id="faq" class="section faq" aria-labelledby="faq-title">
+        <div class="section-head">
+          <h2 id="faq-title">FAQ</h2>
+          <p>Short answers about trust, install, and the CLI.</p>
+        </div>
+        <div class="faq-list">
+          <details v-for="item in faqItems" :key="item.question" class="faq-item">
+            <summary>{{ item.question }}</summary>
+            <p>{{ item.answer }}</p>
+          </details>
+        </div>
+      </section>
     </main>
 
     <footer class="footer">
       <div>
         <strong>MacCleaner</strong>
-        <span>MIT · 100% local privacy · v{{ version }}</span>
+        <span>MIT · 100% local privacy · v{{ version }} · no site analytics</span>
       </div>
-      <a :href="repoUrl" target="_blank" rel="noreferrer">github.com/mponzo/MacCleaner</a>
+      <div class="footer-links">
+        <a href="#privacy">Privacy</a>
+        <a href="#faq">FAQ</a>
+        <a :href="repoUrl" target="_blank" rel="noreferrer">GitHub</a>
+      </div>
     </footer>
   </div>
 </template>
@@ -1115,6 +1293,38 @@ const vignetteProcesses = [
   width: min(1180px, calc(100% - 2.5rem));
   margin: 0 auto;
   padding: 1.25rem 0 3rem;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: 0;
+  z-index: 100;
+  padding: 0.65rem 1rem;
+  border-radius: 0 0 10px 10px;
+  background: var(--sea-deep);
+  color: #fff;
+  font-weight: 650;
+  transform: translateY(-120%);
+  transition: transform 0.18s ease;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .top {
@@ -1281,8 +1491,9 @@ const vignetteProcesses = [
   align-items: center;
   gap: 0.65rem;
   max-width: 100%;
+  min-height: 44px;
   margin: 0;
-  padding: 0.55rem 0.7rem 0.55rem 0.9rem;
+  padding: 0.65rem 0.75rem 0.65rem 0.95rem;
   border: 1px solid var(--stroke);
   border-radius: 12px;
   background: rgba(7, 18, 36, 0.72);
@@ -1347,7 +1558,7 @@ const vignetteProcesses = [
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.85rem;
+  min-height: 44px;
   padding: 0.7rem 1.25rem;
   border-radius: 12px;
   font-weight: 650;
@@ -1462,6 +1673,78 @@ const vignetteProcesses = [
   font-size: 0.98rem;
 }
 
+.site-privacy-note {
+  margin: 1.25rem 0 0;
+  max-width: 52rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.verify-box {
+  margin: 0 0 1.5rem;
+  padding: 1.15rem 1.25rem;
+  border-radius: 18px;
+  border: 1px solid var(--stroke);
+  background: rgba(7, 18, 36, 0.55);
+}
+
+.verify-box h3 {
+  margin: 0 0 0.45rem;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+}
+
+.verify-box p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.verify-hash {
+  margin: 0.75rem 0;
+  padding: 0.85rem 1rem;
+  overflow-x: auto;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(3, 10, 24, 0.55);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.faq-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.faq-item {
+  border-radius: 16px;
+  border: 1px solid var(--stroke);
+  background: rgba(7, 18, 36, 0.45);
+  padding: 0.35rem 1rem 0.35rem;
+}
+
+.faq-item summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 0.85rem 0;
+  font-weight: 650;
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+.faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-item p {
+  margin: 0 0 1rem;
+  color: var(--muted);
+  line-height: 1.55;
+  font-size: 0.98rem;
+}
+
 .feature-jump {
   display: flex;
   flex-wrap: wrap;
@@ -1492,6 +1775,12 @@ const vignetteProcesses = [
   color: var(--ink);
   border-color: rgba(77, 163, 255, 0.45);
   background: rgba(77, 163, 255, 0.08);
+}
+
+.feature-jump a.active {
+  color: var(--ink);
+  border-color: rgba(77, 163, 255, 0.55);
+  background: rgba(77, 163, 255, 0.16);
 }
 
 .feature-rail {
@@ -2521,6 +2810,7 @@ const vignetteProcesses = [
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
+  align-items: flex-end;
   gap: 0.75rem;
   padding-top: 1.5rem;
   border-top: 1px solid var(--stroke);
@@ -2532,6 +2822,22 @@ const vignetteProcesses = [
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: row !important;
+  flex-wrap: wrap;
+  gap: 0.85rem 1.1rem !important;
+  align-items: center;
+}
+
+.footer-links a {
+  color: var(--muted);
+}
+
+.footer-links a:hover {
+  color: var(--ink);
 }
 
 .footer strong {
@@ -2566,9 +2872,19 @@ const vignetteProcesses = [
   .hero-copy,
   .hero-visual,
   .btn,
-  .nav-toggle-bar {
+  .brew-chip,
+  .feature-jump a,
+  .nav-toggle-bar,
+  .install-stage-arrow,
+  .skip-link {
     animation: none !important;
     transition: none !important;
+  }
+
+  .btn:hover,
+  .btn:active,
+  .brew-chip:active {
+    transform: none;
   }
 }
 
@@ -2596,6 +2912,15 @@ const vignetteProcesses = [
   .cards,
   .cat-list {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .card,
+  .feature-jump {
+    backdrop-filter: none;
+  }
+
+  .hero-brew {
+    gap: 0.65rem;
   }
 
   .nav-toggle {

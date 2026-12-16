@@ -1,6 +1,9 @@
 #!/bin/zsh
-# Strip Gatekeeper quarantine from a local MacCleaner.app so it can launch
-# before notarization is set up. Safe on your own downloads.
+# Dev / local-build helper: strip Gatekeeper quarantine from a MacCleaner.app
+# you built yourself (dist/ or a local install from Scripts/install.sh).
+#
+# Do NOT use this on internet downloads. Public releases should be notarized
+# DMG/ZIP from GitHub Releases — clearing quarantine bypasses Gatekeeper.
 set -euo pipefail
 
 TARGETS=(
@@ -26,14 +29,13 @@ if [[ "$cleared" -eq 0 && -z "${1:-}" ]]; then
   cat <<EOF
 No quarantined MacCleaner.app found in ~/Applications, /Applications, or dist/.
 
-Usage:
+Usage (local/dev builds only):
   ./Scripts/clear-quarantine.sh /path/to/MacCleaner.app
 
-Or after dragging from the DMG:
-  xattr -cr ~/Applications/MacCleaner.app
-  open ~/Applications/MacCleaner.app
+Do not clear quarantine on builds downloaded from the internet.
+End users should install notarized DMG/ZIP from GitHub Releases.
 
-Permanent fix (no Gatekeeper warning for downloaders):
+For maintainers (notarize so downloaders need no workaround):
   store notary credentials → ./Scripts/sign-and-notarize.sh
   See docs/NOTARIZATION.md
 EOF

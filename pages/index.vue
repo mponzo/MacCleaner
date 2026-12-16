@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withBase } from 'ufo'
 import release from '../releases/version.json'
 
 const version = release.version
@@ -6,6 +7,10 @@ const siteUrl = 'https://mponzo.github.io/MacCleaner'
 const dmgUrl = release.dmg_url
 const zipUrl = release.zip_url
 const repoUrl = 'https://github.com/mponzo/MacCleaner'
+const appBaseURL = useRuntimeConfig().app.baseURL || '/'
+const iconSrc = withBase('/icon.png', appBaseURL)
+const bannerSrc = withBase('/banner.svg', appBaseURL)
+const cliDemoSrc = withBase('/cli-demo.jpg', appBaseURL)
 const navOpen = ref(false)
 
 function closeNav() {
@@ -545,7 +550,7 @@ const vignetteProcesses = [
   <div class="page">
     <header class="top">
       <a class="brand" href="#" aria-label="MacCleaner home">
-        <img src="/icon.png" alt="" width="36" height="36" class="brand-icon" />
+        <img :src="iconSrc" alt="" width="36" height="36" class="brand-icon" />
         <span>MacCleaner</span>
       </a>
       <button
@@ -632,7 +637,7 @@ const vignetteProcesses = [
         </div>
         <div class="hero-visual" aria-hidden="true">
           <div class="glow" />
-          <img src="/banner.svg" alt="" class="hero-banner" width="960" height="640" />
+          <img :src="bannerSrc" alt="" class="hero-banner" width="960" height="640" />
         </div>
       </section>
 
@@ -972,7 +977,7 @@ const vignetteProcesses = [
         <div class="install-stage" aria-hidden="true">
           <div class="install-stage-orb">
             <span class="install-app-tile">
-              <img src="/icon.png" alt="" width="28" height="28" />
+              <img :src="iconSrc" alt="" width="28" height="28" />
               MacCleaner.app
             </span>
           </div>
@@ -1074,7 +1079,7 @@ const vignetteProcesses = [
 
           <figure class="cli-demo">
             <img
-              src="/cli-demo.jpg"
+              :src="cliDemoSrc"
               alt="MacCleaner CLI workspace with green scan progress"
               width="680"
               height="420"

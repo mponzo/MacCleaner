@@ -298,12 +298,14 @@ fi
 cp -f "$DMG" "$DMG_STABLE"
 
 DMG_SHA="$(shasum -a 256 "$DMG" | awk '{print $1}')"
+ZIP_SHA="$(shasum -a 256 "$ZIP" | awk '{print $1}')"
 
 cat > "$VERSION_JSON" <<JSON
 {
   "version": "${VERSION}",
   "build": ${BUILD},
   "zip_url": "${RELEASE_BASE}/MacCleaner-${VERSION}.zip",
+  "zip_sha256": "${ZIP_SHA}",
   "dmg_url": "${RELEASE_BASE}/MacCleaner-${VERSION}.dmg",
   "notes": "Cleanup History, dedicated App Updates (Homebrew casks), progress bars with Stop on long operations.",
   "notes_it": "Cronologia cleanup, Aggiornamenti app dedicati (cask Homebrew), barre di progresso e Stop sulle operazioni lunghe."

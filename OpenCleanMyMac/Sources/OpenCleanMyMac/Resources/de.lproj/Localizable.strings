@@ -461,6 +461,9 @@
 "updates.error.package" = "Das heruntergeladene Paket ist ungültig.";
 "updates.error.install" = "Installation fehlgeschlagen: %@";
 "updates.error.network" = "Netzwerkfehler: %@";
+"updates.error.untrusted_url" = "Die Update-Download-URL ist nicht vertrauenswürdig.";
+"updates.error.hash_mismatch" = "Das Update hat die Integritätsprüfung nicht bestanden.";
+"updates.error.signature" = "Das Update ist nicht vom MacCleaner-Entwickler signiert.";
 "updates.error.check_first" = "Zuerst nach Updates suchen.";
 
 /* Overview redesign */

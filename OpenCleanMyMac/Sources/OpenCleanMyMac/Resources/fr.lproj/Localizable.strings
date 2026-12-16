@@ -461,6 +461,9 @@
 "updates.error.package" = "Le paquet téléchargé est invalide.";
 "updates.error.install" = "Échec de l’installation : %@";
 "updates.error.network" = "Erreur réseau : %@";
+"updates.error.untrusted_url" = "L’URL de téléchargement de la mise à jour n’est pas fiable.";
+"updates.error.hash_mismatch" = "La mise à jour a échoué à la vérification d’intégrité.";
+"updates.error.signature" = "La mise à jour n’est pas signée par le développeur MacCleaner.";
 "updates.error.check_first" = "Recherchez d’abord les mises à jour.";
 
 /* Overview redesign */

@@ -461,6 +461,9 @@
 "updates.error.package" = "Το ληφθέν πακέτο δεν είναι έγκυρο.";
 "updates.error.install" = "Η εγκατάσταση απέτυχε: %@";
 "updates.error.network" = "Σφάλμα δικτύου: %@";
+"updates.error.untrusted_url" = "Το URL λήψης της ενημέρωσης δεν είναι αξιόπιστο.";
+"updates.error.hash_mismatch" = "Η ενημέρωση απέτυχε στον έλεγχο ακεραιότητας.";
+"updates.error.signature" = "Η ενημέρωση δεν είναι υπογεγραμμένη από τον προγραμματιστή του MacCleaner.";
 "updates.error.check_first" = "Ελέγξτε πρώτα για ενημερώσεις.";
 
 /* Overview redesign */

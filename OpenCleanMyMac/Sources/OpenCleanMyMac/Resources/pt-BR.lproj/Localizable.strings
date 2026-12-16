@@ -461,6 +461,9 @@
 "updates.error.package" = "O pacote baixado é inválido.";
 "updates.error.install" = "Instalação falhou: %@";
 "updates.error.network" = "Erro de rede: %@";
+"updates.error.untrusted_url" = "O URL de download da atualização não é confiável.";
+"updates.error.hash_mismatch" = "A atualização falhou na verificação de integridade.";
+"updates.error.signature" = "A atualização não está assinada pelo desenvolvedor do MacCleaner.";
 "updates.error.check_first" = "Busque atualizações primeiro.";
 
 /* Overview redesign */

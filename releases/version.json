@@ -2,6 +2,7 @@
   "version": "0.3.0",
   "build": 12,
   "zip_url": "https://github.com/mponzo/MacCleaner/releases/download/v0.3.0/MacCleaner-0.3.0.zip",
+  "zip_sha256": "ca5216f83a967805314148dcb8d8912c7b7822c21fc9f8f3a84048a7147d2109",
   "dmg_url": "https://github.com/mponzo/MacCleaner/releases/download/v0.3.0/MacCleaner-0.3.0.dmg",
   "notes": "Cleanup History, dedicated App Updates (Homebrew casks), progress bars with Stop on long operations.",
   "notes_it": "Cronologia cleanup, Aggiornamenti app dedicati (cask Homebrew), barre di progresso e Stop sulle operazioni lunghe."

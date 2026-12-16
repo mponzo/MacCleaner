@@ -1,4 +1,5 @@
 import AppKit
+import AppUpdateTrust
 import Foundation
 import Observation
 
@@ -6,6 +7,7 @@ struct RemoteAppRelease: Decodable, Sendable, Equatable {
     let version: String
     let build: Int
     let zipURL: URL
+    let zipSHA256: String
     let notes: String?
     let notesIT: String?
 
@@ -13,6 +15,7 @@ struct RemoteAppRelease: Decodable, Sendable, Equatable {
         case version
         case build
         case zipURL = "zip_url"
+        case zipSHA256 = "zip_sha256"
         case notes
         case notesIT = "notes_it"
     }
@@ -35,7 +38,10 @@ struct RemoteAppRelease: Decodable, Sendable, Equatable {
 enum AppUpdateError: LocalizedError {
     case invalidManifest
     case downloadFailed(String)
+    case untrustedURL
+    case hashMismatch
     case invalidPackage
+    case signatureFailed
     case installFailed(String)
     case network(String)
 
@@ -45,8 +51,14 @@ enum AppUpdateError: LocalizedError {
             return L10n.string("updates.error.manifest")
         case .downloadFailed(let detail):
             return L10n.format("updates.error.download", detail)
+        case .untrustedURL:
+            return L10n.string("updates.error.untrusted_url")
+        case .hashMismatch:
+            return L10n.string("updates.error.hash_mismatch")
         case .invalidPackage:
             return L10n.string("updates.error.package")
+        case .signatureFailed:
+            return L10n.string("updates.error.signature")
         case .installFailed(let detail):
             return L10n.format("updates.error.install", detail)
         case .network(let detail):
@@ -110,6 +122,11 @@ final class AppUpdateEngine {
             }
 
             let decoded = try JSONDecoder().decode(RemoteAppRelease.self, from: data)
+            guard AppUpdateTrust.isAllowedZipURL(decoded.zipURL),
+                  AppUpdateTrust.normalizeSHA256Hex(decoded.zipSHA256) != nil
+            else {
+                throw AppUpdateError.invalidManifest
+            }
             remote = decoded
             lastCheckedAt = Date()
 
@@ -148,6 +165,12 @@ final class AppUpdateEngine {
             .appendingPathComponent("MacCleanerUpdate-\(UUID().uuidString)", isDirectory: true)
 
         do {
+            guard AppUpdateTrust.isAllowedZipURL(remote.zipURL),
+                  let expectedSHA = AppUpdateTrust.normalizeSHA256Hex(remote.zipSHA256)
+            else {
+                throw AppUpdateError.untrustedURL
+            }
+
             try fm.createDirectory(at: workRoot, withIntermediateDirectories: true)
             let zipURL = workRoot.appendingPathComponent("MacCleaner.app.zip")
 
@@ -160,10 +183,19 @@ final class AppUpdateEngine {
             if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
                 throw AppUpdateError.downloadFailed("HTTP \(http.statusCode)")
             }
+            if let finalHost = response.url?.host,
+               !AppUpdateTrust.isAllowedDownloadHost(finalHost)
+            {
+                throw AppUpdateError.untrustedURL
+            }
             if fm.fileExists(atPath: zipURL.path) {
                 try fm.removeItem(at: zipURL)
             }
             try fm.moveItem(at: tempFile, to: zipURL)
+
+            guard try AppUpdateTrust.sha256HexMatches(fileAt: zipURL, expectedHex: expectedSHA) else {
+                throw AppUpdateError.hashMismatch
+            }
 
             statusMessage = L10n.string("updates.installing")
             let extractDir = workRoot.appendingPathComponent("extract", isDirectory: true)
@@ -172,6 +204,7 @@ final class AppUpdateEngine {
 
             let newApp = try findAppBundle(in: extractDir)
             try validateAppBundle(newApp)
+            try verifyDeveloperIDSignature(newApp)
 
             try AppInstaller.install(from: newApp)
 
@@ -233,9 +266,25 @@ final class AppUpdateEngine {
         guard
             let dict = NSDictionary(contentsOf: plistURL) as? [String: Any],
             let bundleID = dict["CFBundleIdentifier"] as? String,
-            bundleID == "com.maccleaner.app"
+            bundleID == AppUpdateTrust.expectedBundleID
         else {
             throw AppUpdateError.invalidPackage
+        }
+    }
+
+    private func verifyDeveloperIDSignature(_ appURL: URL) throws {
+        // Cryptographic verify (deep + strict) before trusting Team ID metadata.
+        do {
+            try run("/usr/bin/codesign", args: ["--verify", "--deep", "--strict", appURL.path])
+        } catch {
+            throw AppUpdateError.signatureFailed
+        }
+
+        let dump = try capture("/usr/bin/codesign", args: ["-dv", "--verbose=2", appURL.path])
+        guard let team = AppUpdateTrust.teamIdentifier(fromCodesignOutput: dump),
+              team == AppUpdateTrust.expectedTeamID
+        else {
+            throw AppUpdateError.signatureFailed
         }
     }
 
@@ -251,6 +300,25 @@ final class AppUpdateEngine {
             let message = String(data: err.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
             throw AppUpdateError.installFailed(message.isEmpty ? "exit \(process.terminationStatus)" : message)
         }
+    }
+
+    /// `codesign -dv` writes details to stderr even on success.
+    private func capture(_ launchPath: String, args: [String]) throws -> String {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: launchPath)
+        process.arguments = args
+        let out = Pipe()
+        let err = Pipe()
+        process.standardOutput = out
+        process.standardError = err
+        try process.run()
+        process.waitUntilExit()
+        let stdout = String(data: out.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        let stderr = String(data: err.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        guard process.terminationStatus == 0 else {
+            throw AppUpdateError.signatureFailed
+        }
+        return stdout + "\n" + stderr
     }
 
     private func relaunchInstalledApp() {

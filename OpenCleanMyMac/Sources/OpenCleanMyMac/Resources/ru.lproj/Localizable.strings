@@ -461,6 +461,9 @@
 "updates.error.package" = "Загруженный пакет недействителен.";
 "updates.error.install" = "Ошибка установки: %@";
 "updates.error.network" = "Ошибка сети: %@";
+"updates.error.untrusted_url" = "URL загрузки обновления не является доверенным.";
+"updates.error.hash_mismatch" = "Обновление не прошло проверку целостности.";
+"updates.error.signature" = "Обновление не подписано разработчиком MacCleaner.";
 "updates.error.check_first" = "Сначала проверьте обновления.";
 
 /* Overview redesign */

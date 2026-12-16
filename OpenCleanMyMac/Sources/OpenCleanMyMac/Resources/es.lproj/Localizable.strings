@@ -461,6 +461,9 @@
 "updates.error.package" = "El paquete descargado no es válido.";
 "updates.error.install" = "Instalación fallida: %@";
 "updates.error.network" = "Error de red: %@";
+"updates.error.untrusted_url" = "La URL de descarga de la actualización no es de confianza.";
+"updates.error.hash_mismatch" = "La actualización no superó la verificación de integridad.";
+"updates.error.signature" = "La actualización no está firmada por el desarrollador de MacCleaner.";
 "updates.error.check_first" = "Busca actualizaciones primero.";
 
 /* Overview redesign */

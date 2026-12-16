@@ -35,7 +35,9 @@ done
 echo "==> Installing to $DEST"
 ditto "$APP_SRC" "$DEST"
 
-# Downloads / DMG copies carry com.apple.quarantine → Gatekeeper blocks until notarized.
+# Local package-app output is not notarized; clear quarantine for this dev install only.
+# Internet downloads must use notarized GitHub Release assets — do not advertise
+# quarantine removal for those builds (see Scripts/clear-quarantine.sh).
 xattr -cr "$DEST" 2>/dev/null || true
 "$LS" -f "$DEST" 2>/dev/null || true
 
@@ -46,4 +48,4 @@ echo "Installed: $DEST  (v${VER} #${BUILD})"
 echo "Tip: if Dock still opens an old copy, Remove from Dock, then open from /Applications."
 open -n "$DEST"
 echo "In the app: Settings → enable menu bar icon / launch at login"
-echo "If Gatekeeper still blocks a downloaded build: ./Scripts/clear-quarantine.sh \"$DEST\""
+echo "Note: this script is for local builds. End users should install notarized DMG/ZIP from GitHub Releases."

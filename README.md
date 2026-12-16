@@ -193,9 +193,11 @@ Needs Xcode / Swift toolchain.
 
 ```bash
 pip3 install --user dmgbuild   # branded DMG window (background + icon layout)
-./Scripts/package-app.sh       # → dist/MacCleaner.app + releases/MacCleaner-<version>.{dmg,zip}
-./Scripts/install.sh           # copy into ~/Applications
+./Scripts/package-app.sh       # → dist/MacCleaner.app + local releases/*.{dmg,zip} (not committed)
+./Scripts/install.sh           # copy into /Applications (local/dev; clears quarantine for that build)
 ```
+
+Publish binaries with GitHub Releases (see [`releases/README.md`](releases/README.md)); only `releases/version.json` is tracked in git.
 
 Regenerate the DMG artwork (optional): `python3 Scripts/render-dmg-background.py`
 

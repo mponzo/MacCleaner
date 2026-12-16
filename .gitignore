@@ -2,6 +2,7 @@
 .open-clean-my-mac/
 OpenCleanMyMac/.build/
 OpenCleanMyMac/.swiftpm/
+dist
 dist/
 .output/
 .nuxt/
@@ -18,4 +19,12 @@ rea-evidence
 .tools/
 .env.notarize
 *.p8
+AuthKey_*.p8
 AuthKey_*.p8.tools/
+
+# Local packaging output — publish binaries via GitHub Releases only.
+/releases/*.dmg
+/releases/*.zip
+/releases/*.tar.gz
+/releases/*.pkg
+

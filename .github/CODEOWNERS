@@ -1,0 +1,5 @@
+# High-integrity release / distribution paths — request review on changes.
+/releases/ @mponzo
+/Casks/ @mponzo
+/Formula/ @mponzo
+/.github/workflows/ @mponzo

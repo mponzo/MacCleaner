@@ -12,9 +12,11 @@ Developer ID Application: Matteo Ponzo (T6EB446J72)
 
 Manca solo il profilo **notarytool** (credenziali Apple per la notarizzazione). Finché non c’è, `package-app.sh` firma correttamente ma Gatekeeper blocca i download da internet.
 
-## Workaround locale (subito)
+## Workaround **solo build locale** (sviluppo)
 
-Dopo aver trascinato l’app in Applicazioni:
+Queste istruzioni valgono per app che **hai compilato tu** (`package-app.sh` / `install.sh`). **Non** usarle su DMG/ZIP scaricati da internet: rimuovere la quarantine bypassa Gatekeeper. Gli utenti finali devono usare release **notarizzate** da GitHub Releases.
+
+Dopo un install locale in Applicazioni:
 
 ```bash
 ./Scripts/clear-quarantine.sh ~/Applications/MacCleaner.app
@@ -24,7 +26,7 @@ xattr -cr ~/Applications/MacCleaner.app && open ~/Applications/MacCleaner.app
 
 Oppure: clic destro su MacCleaner → **Apri** → conferma. Su macOS recenti a volte serve anche Impostazioni di Sistema → Privacy e sicurezza → **Apri comunque**.
 
-`./Scripts/install.sh` (build locale) rimuove già la quarantine in automatico.
+`./Scripts/install.sh` (solo build locale) rimuove già la quarantine in automatico.
 
 ## 1. Salva le credenziali notary (una volta)
 

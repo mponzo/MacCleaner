@@ -461,6 +461,9 @@
 "updates.error.package" = "The downloaded package is invalid.";
 "updates.error.install" = "Install failed: %@";
 "updates.error.network" = "Network error: %@";
+"updates.error.untrusted_url" = "The update download URL is not trusted.";
+"updates.error.hash_mismatch" = "The update failed integrity verification.";
+"updates.error.signature" = "The update is not signed by the MacCleaner developer.";
 "updates.error.check_first" = "Check for updates first.";
 
 /* Overview redesign */

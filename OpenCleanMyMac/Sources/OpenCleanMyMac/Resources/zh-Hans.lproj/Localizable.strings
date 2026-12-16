@@ -461,6 +461,9 @@
 "updates.error.package" = "下载的软件包无效。";
 "updates.error.install" = "安装失败：%@";
 "updates.error.network" = "网络错误：%@";
+"updates.error.untrusted_url" = "更新下载地址不受信任。";
+"updates.error.hash_mismatch" = "更新未通过完整性校验。";
+"updates.error.signature" = "更新未由 MacCleaner 开发者签名。";
 "updates.error.check_first" = "请先检查更新。";
 
 /* Overview redesign */

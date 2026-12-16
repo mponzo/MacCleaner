@@ -461,6 +461,9 @@
 "updates.error.package" = "ダウンロードしたパッケージは無効です。";
 "updates.error.install" = "インストール失敗: %@";
 "updates.error.network" = "ネットワークエラー: %@";
+"updates.error.untrusted_url" = "アップデートのダウンロードURLは信頼できません。";
+"updates.error.hash_mismatch" = "アップデートの整合性検証に失敗しました。";
+"updates.error.signature" = "アップデートはMacCleaner開発者によって署名されていません。";
 "updates.error.check_first" = "先にアップデートを確認してください。";
 
 /* Overview redesign */

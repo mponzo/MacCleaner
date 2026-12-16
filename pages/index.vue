@@ -1,9 +1,20 @@
 <script setup lang="ts">
-const version = '0.3.0'
+import release from '../releases/version.json'
+
+const version = release.version
 const siteUrl = 'https://mponzo.github.io/MacCleaner'
-const dmgUrl = `https://github.com/mponzo/MacCleaner/releases/download/v${version}/MacCleaner-${version}.dmg`
-const zipUrl = `https://github.com/mponzo/MacCleaner/releases/download/v${version}/MacCleaner-${version}.zip`
+const dmgUrl = release.dmg_url
+const zipUrl = release.zip_url
 const repoUrl = 'https://github.com/mponzo/MacCleaner'
+const navOpen = ref(false)
+
+function closeNav() {
+  navOpen.value = false
+}
+
+function toggleNav() {
+  navOpen.value = !navOpen.value
+}
 const brewCommands = `brew tap mponzo/maccleaner https://github.com/mponzo/MacCleaner
 brew trust mponzo/maccleaner
 brew install --cask maccleaner`
@@ -98,12 +109,14 @@ useSeoMeta({
   ogDescription: pageDescription,
   ogType: 'website',
   ogUrl: `${siteUrl}/`,
-  ogImage: `${siteUrl}/icon.png`,
+  ogImage: `${siteUrl}/og-default.png`,
   ogImageAlt: 'MacCleaner app icon',
+  ogImageWidth: 512,
+  ogImageHeight: 512,
   twitterCard: 'summary_large_image',
   twitterTitle: pageTitle,
   twitterDescription: pageDescription,
-  twitterImage: `${siteUrl}/icon.png`,
+  twitterImage: `${siteUrl}/og-default.png`,
 })
 
 useHead({
@@ -124,7 +137,7 @@ useHead({
             downloadUrl: dmgUrl,
             installUrl: dmgUrl,
             url: `${siteUrl}/`,
-            image: `${siteUrl}/icon.png`,
+            image: `${siteUrl}/og-default.png`,
             description: pageDescription,
             offers: {
               '@type': 'Offer',
@@ -535,11 +548,23 @@ const vignetteProcesses = [
         <img src="/icon.png" alt="" width="36" height="36" class="brand-icon" />
         <span>MacCleaner</span>
       </a>
-      <nav class="nav" aria-label="Primary">
-        <a href="#privacy">Privacy</a>
-        <a href="#features">Features</a>
-        <a href="#install">Install</a>
-        <a href="#cli">CLI</a>
+      <button
+        type="button"
+        class="nav-toggle"
+        :aria-expanded="navOpen"
+        aria-controls="primary-nav"
+        :aria-label="navOpen ? 'Close menu' : 'Open menu'"
+        @click="toggleNav"
+      >
+        <span class="nav-toggle-bar" aria-hidden="true" />
+        <span class="nav-toggle-bar" aria-hidden="true" />
+        <span class="nav-toggle-bar" aria-hidden="true" />
+      </button>
+      <nav id="primary-nav" class="nav" :class="{ open: navOpen }" aria-label="Primary">
+        <a href="#privacy" @click="closeNav">Privacy</a>
+        <a href="#features" @click="closeNav">Features</a>
+        <a href="#install" @click="closeNav">Install</a>
+        <a href="#cli" @click="closeNav">CLI</a>
         <a class="nav-ghost" :href="repoUrl" target="_blank" rel="noreferrer">GitHub</a>
       </nav>
     </header>
@@ -1091,9 +1116,11 @@ const vignetteProcesses = [
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 1rem;
   margin-bottom: 2.5rem;
   animation: rise 0.7s ease both;
+  position: relative;
 }
 
 .brand {
@@ -1127,7 +1154,8 @@ const vignetteProcesses = [
 
 .nav a:focus-visible,
 .feature-jump a:focus-visible,
-.btn:focus-visible {
+.btn:focus-visible,
+.nav-toggle:focus-visible {
   outline: 2px solid var(--sea);
   outline-offset: 3px;
 }
@@ -1137,6 +1165,44 @@ const vignetteProcesses = [
   border: 1px solid var(--stroke);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.04);
+}
+
+.nav-toggle {
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.nav-toggle-bar {
+  display: block;
+  width: 18px;
+  height: 2px;
+  margin: 0 auto;
+  border-radius: 1px;
+  background: currentColor;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.nav-toggle[aria-expanded='true'] .nav-toggle-bar:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+
+.nav-toggle[aria-expanded='true'] .nav-toggle-bar:nth-child(2) {
+  opacity: 0;
+}
+
+.nav-toggle[aria-expanded='true'] .nav-toggle-bar:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
 }
 
 .hero {
@@ -2494,7 +2560,8 @@ const vignetteProcesses = [
   .top,
   .hero-copy,
   .hero-visual,
-  .btn {
+  .btn,
+  .nav-toggle-bar {
     animation: none !important;
     transition: none !important;
   }
@@ -2526,8 +2593,39 @@ const vignetteProcesses = [
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .nav a:not(.nav-ghost) {
+  .nav-toggle {
+    display: inline-flex;
+  }
+
+  .nav {
     display: none;
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.35rem;
+    padding: 0.65rem;
+    border: 1px solid var(--stroke);
+    border-radius: 16px;
+    background: rgba(8, 18, 36, 0.92);
+  }
+
+  .nav.open {
+    display: flex;
+  }
+
+  .nav a {
+    display: block;
+    padding: 0.7rem 0.85rem;
+    border-radius: 10px;
+  }
+
+  .nav a:hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .nav-ghost {
+    text-align: center;
+    margin-top: 0.25rem;
   }
 
   .feature-jump {
